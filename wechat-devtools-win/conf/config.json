@@ -1,0 +1,33 @@
+{
+    "platform": "win32",
+    "electron": {
+        "urls": {
+            "x64": {
+                "version": "36.6.0",
+                "template": "https://github.com/electron/electron/releases/download/v${version}/electron-v${version}-win32-x64.zip"
+            },
+            "arm64": {
+                "version": "36.6.0",
+                "template": "https://github.com/electron/electron/releases/download/v${version}/electron-v${version}-win32-arm64.zip"
+            }
+        }
+    },
+    "node": {
+        "versions": {
+            "x64": "22.16.0",
+            "arm64": "22.16.0"
+        }
+    },
+    "compiler": {
+        "version": "0.2.0",
+        "template": "https://github.com/msojocs/wx-compiler/releases/download/v${version}"
+    },
+    "devtools": {
+        "version": "2.02.2609250",
+        "template": "https://devtools.wxqcloud.qq.com.cn/WechatWebDev/release/be1ec64cf6184b0fa64091919793f068/wechat_devtools_${version}_win32_x64.exe"
+    },
+    "sevenZip": {
+        "mini": "https://www.7-zip.org/a/7z2501-extra.7z",
+        "full": "https://www.7-zip.org/a/7z2501-x64.msi"
+    }
+}

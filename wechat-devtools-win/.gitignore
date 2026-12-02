@@ -1,0 +1,5 @@
+cache/
+electron/
+resources/
+tmp/
+node_modules/

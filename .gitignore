@@ -1,0 +1,9 @@
+# Heavy build artifacts and downloaded installers live outside version control.
+cache/
+upstream-linux/
+
+# Per-project generated output (see wechat-devtools-win/.gitignore as well).
+wechat-devtools-win/cache/
+wechat-devtools-win/electron/
+wechat-devtools-win/resources/
+wechat-devtools-win/tmp/

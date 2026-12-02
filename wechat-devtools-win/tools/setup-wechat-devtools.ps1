@@ -123,6 +123,10 @@ if ((Get-CurrentStep) -eq 'INSTALL_REBUILD_SUCCESS') {
     Write-Notice "Patching data path · Vá đường dẫn dữ liệu"
     & (Join-Path $PSScriptRoot 'fix-data-path.ps1')
 
+    # Adds the Vietnamese UI language (no upstream equivalent).
+    Write-Notice "Patching Vietnamese locale · Vá ngôn ngữ tiếng Việt"
+    & (Join-Path $PSScriptRoot 'fix-locale.ps1')
+
     # Must run after fix-data-path: unpacking app.asar rewrites
     # app.asar.unpacked\package.json from the archive payload.
     Write-Notice "Patching package name · Vá tên gói"

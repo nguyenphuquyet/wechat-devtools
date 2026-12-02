@@ -16,8 +16,19 @@ param(
 $root = Get-RootDir
 $sevenZip = Get-SevenZip
 
+# setup packs resources\app into app.asar and deletes the directory, so the
+# version manifest is normally only available in the unpacked part of the
+# archive. Keep the plain path as a fallback for an interrupted pipeline.
 $manifest = Join-Path $root 'resources\app\package.json'
-if (-not (Test-Path $manifest)) { throw "resources\app\package.json not found; run setup first" }
+if (-not (Test-Path $manifest)) {
+    $manifest = Join-Path $root 'resources\app.asar.unpacked\package.json'
+}
+if (-not (Test-Path $manifest)) {
+    throw "resources\app.asar.unpacked\package.json not found; run setup first"
+}
+if (-not (Test-Path (Join-Path $root 'resources\app.asar'))) {
+    throw "resources\app.asar not found; run setup first"
+}
 
 $devtoolsVersion = (& (Get-NodePath) -p "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).version" $manifest)
 if ($LASTEXITCODE -ne 0 -or -not $devtoolsVersion) { throw "cannot read devtools version" }

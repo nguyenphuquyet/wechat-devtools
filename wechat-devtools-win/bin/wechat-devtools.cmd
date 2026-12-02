@@ -22,6 +22,16 @@ if not exist "%ROOT%\resources\app.asar" (
   exit /b 1
 )
 
+rem Electron resolves the packaged app from resources\ next to the runtime.
+rem Release archives can only contain the real resources\ directory (a junction
+rem does not survive extraction), so recreate the junction on first launch.
+rem Junctions do not require Administrator rights.
+if not exist "%ROOT%\electron\resources" (
+  if exist "%ROOT%\resources" (
+    mklink /J "%ROOT%\electron\resources" "%ROOT%\resources" >nul 2>&1
+  )
+)
+
 rem Same layout as the upstream launcher: everything the IDE writes goes to
 rem one data directory so it stays portable.
 if not defined WECHAT_DEVTOOLS_DATA_DIR set "WECHAT_DEVTOOLS_DATA_DIR=%LOCALAPPDATA%\wechat-devtools"

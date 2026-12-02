@@ -66,6 +66,19 @@ bin\wechatide.cmd                       :: skill runner
 powershell ... -File tools\build-release.ps1 -Version v2.02.2609250 -Format 7z
 ```
 
+### Build tự động trên GitHub Actions
+
+Workflow [`.github/workflows/build-windows.yml`](../.github/workflows/build-windows.yml) chạy trên
+`windows-latest` và tạo file `WeChat_Dev_Tools_<version>_x64_windows.zip`:
+
+- tự chạy khi push lên `main` (bỏ qua commit chỉ sửa `.md`) và khi push tag `v*`;
+- chạy tay từ tab **Actions** → **Build Windows** → **Run workflow**
+  (bật `rebuild_native` nếu muốn biên dịch lại native module);
+- artifact được lưu 14 ngày; tag `v*` còn được đính kèm vào GitHub Release.
+
+Mặc định CI dùng `-SkipRebuild`: bản cài chính thức đã kèm binary win32-x64 nên không cần
+MSVC/Python, nhờ vậy build nhanh và ổn định.
+
 ## 4. Các bước pipeline
 
 `tools/setup-wechat-devtools.ps1` dùng `tmp\.step` để ghi nhớ tiến độ, giống

@@ -1,0 +1,116 @@
+name: Build Windows
+
+# Builds the portable Windows package:
+#   WeChat_Dev_Tools_<version>_x64_windows.zip
+#
+# Automatic on every push to main (except docs-only changes) and on v* tags.
+# Manual runs can opt into the slower native-module rebuild.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+  workflow_dispatch:
+    inputs:
+      rebuild_native:
+        description: Rebuild native modules against Electron (needs MSVC + Python, much slower)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # All pipeline scripts expect to run from the port directory.
+    working-directory: wechat-devtools-win
+
+jobs:
+  build:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.16.0"
+
+      # The devtools installer (~200 MB) and the Electron runtime (~120 MB)
+      # are pinned in conf/config.json, so one cache entry covers all runs.
+      - name: Restore download cache
+        uses: actions/cache@v4
+        with:
+          path: wechat-devtools-win/cache
+          key: devtools-cache-${{ runner.os }}-${{ hashFiles('wechat-devtools-win/conf/config.json') }}
+          restore-keys: |
+            devtools-cache-${{ runner.os }}-
+
+      - name: Install WeChat DevTools
+        shell: powershell
+        env:
+          REBUILD_NATIVE: ${{ inputs.rebuild_native }}
+        run: |
+          if ($env:REBUILD_NATIVE -eq 'true') {
+            .\tools\setup-wechat-devtools.ps1
+          } else {
+            .\tools\setup-wechat-devtools.ps1 -SkipRebuild
+          }
+
+      - name: Build portable ZIP
+        shell: powershell
+        run: .\tools\build-release.ps1 -Format zip
+
+      - name: Verify package contents
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = Get-ChildItem tmp\build\*.zip -File | Select-Object -First 1
+          if (-not $zip) { throw 'no ZIP produced' }
+
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
+          try {
+            $names = $archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') }
+          } finally {
+            $archive.Dispose()
+          }
+
+          $required = @(
+            'electron/wechat-devtools.exe',
+            'resources/app.asar',
+            'resources/app.asar.unpacked/package.json',
+            'resources/app.asar.unpacked/js/common/cli/index.js',
+            'res/locale/vi.js',
+            'bin/wechat-devtools.cmd',
+            'conf/config.json'
+          )
+          foreach ($entry in $required) {
+            $found = $names | Where-Object { $_ -eq $entry -or $_ -like "*/$entry" }
+            if (-not $found) { throw "missing from archive: $entry" }
+          }
+          Write-Host ("OK: {0:N0} entries, {1:N1} MB" -f $names.Count, ($zip.Length / 1MB))
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WeChat_Dev_Tools_windows_x64
+          path: wechat-devtools-win/tmp/build/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach ZIP to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: wechat-devtools-win/tmp/build/*.zip
+          generate_release_notes: true

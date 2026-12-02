@@ -6,6 +6,15 @@ set "ROOT=%~dp0.."
 for %%I in ("%ROOT%") do set "ROOT=%%~fI"
 
 if not defined USERPROFILE set "USERPROFILE=%USERPROFILE%"
+
+rem See bin\wechat-devtools.cmd: release archives ship resources\ at the root,
+rem so restore the junction Electron expects next to the runtime.
+if not exist "%ROOT%\electron\resources" (
+  if exist "%ROOT%\resources" (
+    mklink /J "%ROOT%\electron\resources" "%ROOT%\resources" >nul 2>&1
+  )
+)
+
 set "ELECTRON_BASE_APP_PATH=%ROOT%\electron\resources\app.asar"
 
 set "CLI=%ROOT%\resources\app.asar.unpacked\js\common\cli\skill-index.js"
